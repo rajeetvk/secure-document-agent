@@ -1,5 +1,9 @@
 # Secure Document Agent
 
+**Live Demo:** [https://nexus-agent-brw6.onrender.com](https://nexus-agent-brw6.onrender.com)
+
+> Hosted on Render's free tier, so the first load can take 30 to 60 seconds while the server wakes up.
+
 A robust, multi-tenant AI document assistant featuring strict workspace isolation, grounded Retrieval-Augmented Generation (RAG), and bidirectional agentic tool-calling. Built with Node.js, Express, Supabase (`pgvector`), and the Google Gemini API.
 
 ## Core Features
