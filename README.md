@@ -42,7 +42,7 @@ A robust, multi-tenant AI document assistant featuring strict workspace isolatio
    ```
    Fill in your actual API keys in the `.env` file (Supabase and Gemini).
 4. **Database Setup:**
-   Run the SQL commands found in `schema.sql` in your Supabase SQL Editor to create the required tables and enable the `pgvector` extension.
+   Run the SQL commands found in `schema.sql` in your Supabase SQL Editor. This enables the `pgvector` extension, creates the required tables, and creates the `match_document_chunks` function used for workspace-scoped vector search.
 5. **Start the Server:**
    ```bash
    npm run dev
@@ -66,33 +66,27 @@ This application is designed to be instantly deployable on platforms like **Rend
 
 ---
 
-##  Grader's Testing Guide
+## Try It
 
-To make testing as effortless as possible, a throwaway account has been pre-configured on the live deployment.
+1. Open the [live demo](https://nexus-agent-brw6.onrender.com) (or your local server) and click **Sign Up** to create an account.
+2. Create two workspaces, for example **HR** and **Finance**.
+3. Upload the sample PDFs from [`sample_docs/`](sample_docs): `HR_Policy.pdf` into HR and `Finance_Report.pdf` into Finance.
 
-**1. Live Deployment Details**
-- **URL:** *https://nexus-agent-brw6.onrender.com*
-- **Email:** *(Insert the login email you created)*
-- **Password:** *(Insert the login password)*
+**Workspace isolation**
+- In **HR**, ask *"What is the policy on vacation days?"* It answers from the HR document, with a citation.
+- Still in **HR**, ask *"What was the Q3 revenue?"* It answers *"I don't know."* because the Finance document lives in a different workspace.
 
-*(Note: The application is hosted on Render's free tier. If the server has gone to sleep, it may take ~50 seconds to spin up when you first click the link).*
+**Tool calling**
+- In **Finance**, say *"Remind me to review the revenue report tomorrow."* The agent calls `save_task`, and the task appears in the **Agent Tool Log**.
+- Say *"Mark the revenue report review as done."* The agent finds the task even when you paraphrase it and removes it. If several tasks match, it asks which one you mean instead of guessing.
 
-**2. Downloading the Sample PDFs**
-In the root of this GitHub repository, there is a folder called `sample_docs/`. Download these two files to your computer:
-- `HR_Policy.pdf`
-- `Finance_Report.pdf`
+## Limits
 
-**3. Testing Workspace Isolation**
-This account has two workspaces pre-loaded:
-- **Workspace A (HR):** (Upload the `HR_Policy.pdf` here)
-- **Workspace B (Finance):** (Upload the `Finance_Report.pdf` here)
+- **Gemini free tier:** about 10 chat requests per minute and 20 per day for `gemini-2.5-flash-lite`. A question that triggers a tool counts as two. Enable billing on the key for regular use.
+- **Supabase free tier:** projects pause after about a week of inactivity. Restore them from the Supabase dashboard.
+- **PDF only:** scanned, image-only PDFs have no extractable text. Run OCR on them first.
+- **No per-request API auth:** the server trusts the `workspace_id` it receives and uses the Supabase service-role key. Do not expose it publicly with real data until you add authentication middleware.
 
-To test the vector database SQL isolation:
-1. Select **Workspace A (HR)** from the top-right dropdown.
-2. Ask: *"What is the policy on vacation days?"* -> (It will answer correctly based on the HR document).
-3. Ask: *"What is the Q3 Revenue?"* -> (It will prove isolation by saying *"I don't know"*, because the Finance document is securely locked in a different workspace).
+## Use It as an AI Agent Skill
 
-**4. Testing Agentic Tool Calling (Side Effects)**
-1. Switch to **Workspace B (Finance)**.
-2. Ask the AI: *"Remind me to review this revenue report tomorrow."* 
-3. Watch the UI: The AI will autonomously decide to halt text generation and trigger the `save_task` tool. You will see the backend intercept this, run the PostgreSQL insert, and the task will instantly appear in the bottom-left **Agent Tool Log**.
+This project is also packaged as a skill for AI coding agents such as Claude Code, Codex and Cursor. The agent runs the server locally and drives it through a small CLI (`signup`, `create-workspace`, `upload`, `ask`, …), so you can ask questions about your PDFs straight from your agent. You need the same Node.js, Supabase and Gemini setup described above.
