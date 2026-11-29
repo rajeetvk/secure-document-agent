@@ -4,6 +4,7 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../utils/supabaseClient');
 const genAI = require('../utils/geminiClient');
+const { findTask } = require('../utils/taskMatch');
 
 router.post('/', async (req, res) => {
     const { workspace_id, question } = req.body;
@@ -12,6 +13,7 @@ router.post('/', async (req, res) => {
 
     }
     try {
+        let toolMessage = null; // what the last tool actually did, used if the model returns no text
         const embeddingModel = genAI.getGenerativeModel({ model: "gemini-embedding-2" });
         const result = await embeddingModel.embedContent(question);
         const questionEmbedding = result.embedding.values;
@@ -123,8 +125,29 @@ router.post('/', async (req, res) => {
                 apiResponse = { status: "success", tasks: data };
             } else if (call.name === "complete_task") {
                 const title = call.args.task_title;
-                await supabase.from('tasks').delete().eq('workspace_id', workspace_id).ilike('title', `%${title}%`);
-                apiResponse = { status: "success", message: `Task '${title}' removed successfully.` };
+                const { data: tasks, error: tasksError } = await supabase
+                    .from('tasks').select('id, title').eq('workspace_id', workspace_id);
+                if (tasksError) throw tasksError;
+
+                const match = findTask(title, tasks || []);
+                if (match.status === 'matched') {
+                    const { error: delError } = await supabase
+                        .from('tasks').delete().eq('id', match.task.id).eq('workspace_id', workspace_id);
+                    if (delError) throw delError;
+                    apiResponse = { status: "success", message: `Task '${match.task.title}' marked as done and removed.` };
+                } else if (match.status === 'ambiguous') {
+                    apiResponse = {
+                        status: "error",
+                        message: `More than one task matches '${title}'. Nothing was removed. Ask the user which one they mean.`,
+                        candidates: match.candidates.map(t => t.title)
+                    };
+                } else {
+                    apiResponse = {
+                        status: "error",
+                        message: `No task matches '${title}'. Nothing was removed.`,
+                        current_tasks: (tasks || []).map(t => t.title)
+                    };
+                }
             } else if (call.name === "send_discord_message") {
                 const discordMessage = call.args.message;
                 const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
@@ -150,6 +173,7 @@ router.post('/', async (req, res) => {
             }
 
 
+            toolMessage = apiResponse.message || null;
             chatResult = await chatSession.sendMessage([{
                 functionResponse: {
                     name: call.name,
@@ -167,7 +191,7 @@ router.post('/', async (req, res) => {
         }
 
         if (!finalAnswer || finalAnswer.trim() === "") {
-            finalAnswer = "Action completed successfully.";
+            finalAnswer = toolMessage || "Action completed successfully.";
         }
 
         res.json({
