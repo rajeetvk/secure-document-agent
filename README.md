@@ -89,4 +89,4 @@ This application is designed to be instantly deployable on platforms like **Rend
 
 ## Use It as an AI Agent Skill
 
-This project is also packaged as a skill for AI coding agents such as Claude Code, Codex and Cursor. The agent runs the server locally and drives it through a small CLI (`signup`, `create-workspace`, `upload`, `ask`, …), so you can ask questions about your PDFs straight from your agent. You need the same Node.js, Supabase and Gemini setup described above.
+This project is also packaged as a skill for AI coding agents such as Claude Code, Codex and Cursor: **[secure-document-agent on Agensi](https://www.agensi.io/skills/secure-document-agent)** (free). The agent runs the server locally and drives it through a small CLI (`signup`, `create-workspace`, `upload`, `ask`, …), so you can ask questions about your PDFs straight from your agent. You need the same Node.js, Supabase and Gemini setup described above.
